@@ -436,7 +436,7 @@ function DataSection() {
   const exportJson = async () => {
     const data = await api.get<Record<string, unknown>>("/admin/export");
     if (!includeComments) delete data.comments;
-    downloadFile(`waypoint-backup-${todayISO()}.json`, JSON.stringify(data, null, 2), "application/json");
+    downloadFile(`waystrider-backup-${todayISO()}.json`, JSON.stringify(data, null, 2), "application/json");
   };
 
   return (

@@ -1,4 +1,4 @@
-# Waypoint
+# Waystrider
 
 A roadmapping tool for a technology leader who owns both **software delivery** and **infrastructure / IT**. It covers strategy, goals and OKRs, ideas and brainstorming, prioritisation, a detailed Gantt, resource capacity, and a one-page board summary with a plain on-track / at-risk / off-track signal.
 

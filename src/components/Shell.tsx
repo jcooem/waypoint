@@ -113,7 +113,7 @@ export function Shell() {
         ) : (
           <>
             <Mark size={20} />
-            <span className="display text-[22px] leading-none">Waypoint</span>
+            <span className="display text-[22px] leading-none">Waystrider</span>
             <span className="flex-1" />
             {onDesktop && (
               <Tip content="Collapse menu  [" side="right">
@@ -260,7 +260,7 @@ export function Shell() {
             {mobileNav ? <X size={16} /> : <MenuIcon size={16} />}
           </Button>
           <Mark size={18} />
-          <span className="display text-[20px]">Waypoint</span>
+          <span className="display text-[20px]">Waystrider</span>
         </div>
         {q.data.demo && (
           <div className="no-print flex items-center gap-2 border-b border-warn/40 bg-warn-soft px-4 py-1.5 text-[12.5px]">
@@ -371,7 +371,7 @@ function SetupHelp({ error, onRetry }: { error: string; onRetry: () => void }) {
     <div className="mx-auto max-w-[640px] px-6 py-16">
       <div className="mb-6 flex items-center gap-2.5">
         <Mark size={22} />
-        <span className="display text-[26px]">Waypoint</span>
+        <span className="display text-[26px]">Waystrider</span>
       </div>
       <h1 className="display text-[34px]">The plan couldn’t load.</h1>
       <p className="mt-2 text-ink-2">

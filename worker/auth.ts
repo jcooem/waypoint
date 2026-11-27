@@ -32,7 +32,7 @@ export function createAuth(env: Env, db: DB) {
   const inviteOnly = (env.SIGNUP_MODE ?? "invite") !== "open";
 
   return betterAuth({
-    appName: "Waypoint",
+    appName: "Waystrider",
     baseURL: url,
     basePath: "/api/auth",
     secret: env.BETTER_AUTH_SECRET || (url.startsWith("http://localhost") ? "local-development-secret-change-me-0123456789" : undefined),
@@ -48,14 +48,14 @@ export function createAuth(env: Env, db: DB) {
       requireEmailVerification: env.REQUIRE_EMAIL_VERIFICATION !== "false",
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user: u, url: link }) => {
-        await sendEmail(env, actionEmail(u.email, "Reset your Waypoint password", "Someone asked to reset the password for your Waypoint account.", "Choose a new password", link, "If that wasn't you, ignore this email; your password won't change."));
+        await sendEmail(env, actionEmail(u.email, "Reset your Waystrider password", "Someone asked to reset the password for your Waystrider account.", "Choose a new password", link, "If that wasn't you, ignore this email; your password won't change."));
       },
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user: u, url: link }) => {
-        await sendEmail(env, actionEmail(u.email, "Confirm your email for Waypoint", `Welcome to Waypoint${u.name ? `, ${u.name}` : ""}. Confirm your email address to finish signing up.`, "Confirm email", link));
+        await sendEmail(env, actionEmail(u.email, "Confirm your email for Waystrider", `Welcome to Waystrider${u.name ? `, ${u.name}` : ""}. Confirm your email address to finish signing up.`, "Confirm email", link));
       },
     },
 
@@ -99,7 +99,7 @@ export function createAuth(env: Env, db: DB) {
           const who = inviter.user.name || inviter.user.email;
           await sendEmail(
             env,
-            actionEmail(email, `${who} invited you to ${org.name} on Waypoint`, `${who} invited you to join the ${org.name} workspace on Waypoint as ${role === "admin" ? "an admin" : `a${role === "editor" ? "n" : ""} ${role}`}.`, "Accept invitation", `${url}/invite/${id}`, "The invitation expires in 7 days."),
+            actionEmail(email, `${who} invited you to ${org.name} on Waystrider`, `${who} invited you to join the ${org.name} workspace on Waystrider as ${role === "admin" ? "an admin" : `a${role === "editor" ? "n" : ""} ${role}`}.`, "Accept invitation", `${url}/invite/${id}`, "The invitation expires in 7 days."),
           );
         },
         organizationHooks: {

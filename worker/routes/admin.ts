@@ -24,7 +24,7 @@ export const admin = new Hono<AppEnv>()
   .get("/export", async (c) => {
     const data = await exportAll(c.get("db"), c.get("ws").id);
     const slug = c.get("ws").slug.replace(/[^\w-]+/g, "-");
-    c.header("Content-Disposition", `attachment; filename="waypoint-${slug}-${new Date().toISOString().slice(0, 10)}.json"`);
+    c.header("Content-Disposition", `attachment; filename="waystrider-${slug}-${new Date().toISOString().slice(0, 10)}.json"`);
     return c.json(data);
   })
   .post("/import", adminOnly, async (c) => {

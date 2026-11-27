@@ -6,7 +6,7 @@ export interface Env {
   DATABASE_URL: string;
   /** Long random string used to sign sessions: `npx wrangler secret put BETTER_AUTH_SECRET`. */
   BETTER_AUTH_SECRET?: string;
-  /** Public address of the app, e.g. https://waypoint.example.com (http://localhost:5173 locally). */
+  /** Public address of the app, e.g. https://waystrider.com (http://localhost:5173 locally). */
   APP_URL?: string;
   /** "open": anyone can sign up. "invite" (default): only invited emails, plus the very first account. */
   SIGNUP_MODE?: string;
@@ -14,7 +14,7 @@ export interface Env {
   REQUIRE_EMAIL_VERIFICATION?: string;
   /** Resend API key for sending email. Without it, emails are printed to the console. */
   RESEND_API_KEY?: string;
-  /** e.g. "Waypoint <noreply@yourdomain.com>" (a domain verified in Resend). */
+  /** e.g. "Waystrider <noreply@waystrider.com>" (a domain verified in Resend). */
   EMAIL_FROM?: string;
   /** Optional "Continue with Microsoft". */
   MICROSOFT_CLIENT_ID?: string;

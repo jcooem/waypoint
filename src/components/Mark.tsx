@@ -1,4 +1,4 @@
-/** Waypoint mark: a route line with a diamond waypoint. Drawn by hand, not an icon pack. */
+/** Waystrider mark: a route line with a diamond waypoint. Drawn by hand, not an icon pack. */
 export function Mark({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>

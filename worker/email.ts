@@ -28,7 +28,7 @@ export async function sendEmail(env: Env, email: Email): Promise<void> {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM || "Waypoint <onboarding@resend.dev>", to: [email.to], subject: email.subject, text: email.text, html: email.html }),
+      body: JSON.stringify({ from: env.EMAIL_FROM || "Waystrider <onboarding@resend.dev>", to: [email.to], subject: email.subject, text: email.text, html: email.html }),
     });
     if (!res.ok) console.error(`Email to ${email.to} failed: ${res.status} ${await res.text()}`);
   } catch (e) {

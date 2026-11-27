@@ -1,5 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Internal Worker name from before the app was called Waystrider. Leave it: the secrets, the
+  // waystrider.com domain and the GitHub builds are attached to it, and a new name means a new Worker.
   "name": "waypoint-roadmap",
   // The Cloudflare account that hosts the Worker and runs the GitHub builds.
   "account_id": "d1aa7d860f07ac1db434e60b7b1c2520",
@@ -17,7 +19,7 @@
     "APP_URL": "https://waystrider.com",
     // "invite": only invited people (plus the very first account) can sign up. "open": anyone can.
     "SIGNUP_MODE": "invite",
-    // Sender for Resend, e.g. "Waypoint <noreply@yourdomain.com>".
+    // Sender for Resend, e.g. "Waystrider <noreply@waystrider.com>".
     "EMAIL_FROM": "",
     // No email provider yet, so new accounts can't receive a confirmation link: don't ask for one.
     // Sign-up is still invite-only. Remove this line once RESEND_API_KEY is set.

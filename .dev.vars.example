@@ -28,7 +28,7 @@ APP_URL="http://localhost:5173"
 
 # Send real email through Resend (resend.com, free tier).
 # RESEND_API_KEY=""
-# EMAIL_FROM="Waypoint <noreply@yourdomain.com>"
+# EMAIL_FROM="Waystrider <noreply@waystrider.com>"
 
 # Optional "Continue with Microsoft" / "Continue with Google" (see README for creating the apps).
 # MICROSOFT_CLIENT_ID=""

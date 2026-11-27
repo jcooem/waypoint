@@ -20,7 +20,7 @@ function AuthLayout({ title, sub, children, wide }: { title: ReactNode; sub?: Re
       <div className={cx("m-auto w-full px-5 py-12", wide ? "max-w-[520px]" : "max-w-[400px]")}>
         <Link to="/" className="mb-10 flex items-center gap-2.5">
           <Mark size={22} />
-          <span className="display text-[24px] leading-none">Waypoint</span>
+          <span className="display text-[24px] leading-none">Waystrider</span>
         </Link>
         <h1 className="display text-[32px]">{title}</h1>
         {sub && <p className="mt-2 text-[14px] text-ink-2">{sub}</p>}
@@ -183,7 +183,7 @@ export function SignupPage() {
   const inviteOnly = cfg.data?.signup === "invite" && !cfg.data.firstAccount && !invited;
   return (
     <AuthLayout title="Create your account" sub={invited ? "You'll join the workspace you were invited to straight after." : "Then set up a workspace for your organisation and invite your team."}>
-      {inviteOnly && <p className="mb-4 rounded-[var(--radius)] border border-rule bg-surface-2 px-3 py-2 text-[13px] text-ink-2">Waypoint is invite-only at the moment. If a colleague invited you, use the link in their email.</p>}
+      {inviteOnly && <p className="mb-4 rounded-[var(--radius)] border border-rule bg-surface-2 px-3 py-2 text-[13px] text-ink-2">Waystrider is invite-only at the moment. If a colleague invited you, use the link in their email.</p>}
       <SocialButtons next={next} />
       <form onSubmit={submit} className="space-y-4">
         <Field label="Your name">
@@ -230,7 +230,7 @@ export function ForgotPasswordPage() {
       {sent && cfg.data?.email === false ? (
         <p className="text-[14px] text-ink-2">
           This site can't send email yet, so the reset link for <b>{email}</b> was written to the server log instead (the terminal running <code className="num">npm run dev</code>, or Workers
-          Logs in Cloudflare). Ask whoever runs Waypoint for it. It works for an hour.
+          Logs in Cloudflare). Ask whoever runs Waystrider for it. It works for an hour.
         </p>
       ) : sent ? (
         <p className="text-[14px] text-ink-2">
@@ -318,7 +318,7 @@ export function InvitePage() {
     return (
       <AuthLayout title="Invitation not found" sub={info.error instanceof ApiError ? info.error.message : "This link isn't valid."}>
         <Link to="/" className="text-[13.5px] underline">
-          Go to Waypoint
+          Go to Waystrider
         </Link>
       </AuthLayout>
     );
@@ -358,7 +358,7 @@ export function InvitePage() {
       )}
       {done ? (
         <Link to="/" className="text-[13.5px] underline">
-          Go to Waypoint
+          Go to Waystrider
         </Link>
       ) : !me ? (
         <div className="space-y-2">
