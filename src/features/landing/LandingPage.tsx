@@ -7,7 +7,7 @@ import ganttShot from "./gantt.webp";
 /**
  * Public front page (waystrider.com for signed-out visitors, and /welcome).
  * A night map: contour lines light up around the pointer, which leaves a fading dashed
- * route behind it. "Sign in" buttons ([data-waypoint]) pulse when the pointer reaches them.
+ * route behind it. Sign up / Sign in buttons ([data-waypoint]) pulse when the pointer reaches them.
  */
 export function LandingPage() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -186,9 +186,14 @@ export function LandingPage() {
             <a href="#slide">The board slide</a>
             <a href="#principles">How it holds up</a>
           </nav>
-          <Link to="/login" className="lp-btn lp-btn--sm" data-waypoint>
-            Sign in
-          </Link>
+          <div className="lp-navcta">
+            <Link to="/login" className="lp-textlink" data-waypoint>
+              Sign in
+            </Link>
+            <Link to="/request-access" className="lp-btn lp-btn--sm" data-waypoint>
+              Sign up
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -205,10 +210,13 @@ export function LandingPage() {
               Goals, initiatives, schedules and team capacity, kept on one map. When the quarter closes, the board update is a slide you export, not a weekend you lose.
             </p>
             <div className="cta">
-              <Link to="/login" className="lp-btn" data-waypoint>
-                Sign in <Arrow />
+              <Link to="/request-access" className="lp-btn" data-waypoint>
+                Sign up <Arrow />
               </Link>
-              <small>Got an invitation? Open the link you were sent to join your team.</small>
+              <Link to="/login" className="lp-btn lp-btn--ghost" data-waypoint>
+                Sign in
+              </Link>
+              <small>Already invited? Open the link in your email.</small>
             </div>
           </div>
           <figure className="lp-hero-shot">
@@ -309,9 +317,14 @@ export function LandingPage() {
             <h2 className="lp-reveal">
               The next board meeting is already <em>in the calendar.</em>
             </h2>
-            <Link to="/login" className="lp-btn lp-reveal" data-waypoint>
-              Sign in to Waystrider <Arrow />
-            </Link>
+            <div className="lp-finale-cta lp-reveal">
+              <Link to="/request-access" className="lp-btn" data-waypoint>
+                Sign up <Arrow />
+              </Link>
+              <Link to="/login" className="lp-btn lp-btn--ghost" data-waypoint>
+                Sign in
+              </Link>
+            </div>
           </div>
         </section>
       </main>
@@ -339,7 +352,7 @@ const PRINCIPLES = [
   { title: "One workspace per team", body: "Invite people as owners, admins, editors or viewers. Board members can look around without touching anything." },
 ];
 
-function Arrow() {
+export function Arrow() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
       <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -403,7 +416,7 @@ function MockSlide() {
   );
 }
 
-function Contours({ paths }: { paths: { d: string; idx: boolean }[] }) {
+export function Contours({ paths }: { paths: { d: string; idx: boolean }[] }) {
   return (
     <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
       {paths.map((p, i) => (
@@ -414,7 +427,7 @@ function Contours({ paths }: { paths: { d: string; idx: boolean }[] }) {
 }
 
 /** Topographic contour rings around a few "hills", drawn once from a fixed seed so the map never changes. */
-function contourPaths() {
+export function contourPaths() {
   let seed = 20260127;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const hills = [

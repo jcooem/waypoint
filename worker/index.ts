@@ -10,6 +10,7 @@ import { loadDataset } from "./data";
 import { crud } from "./routes/crud";
 import { admin } from "./routes/admin";
 import { buildSampleData } from "./seed";
+import { access, turnstileSiteKey } from "./access";
 import { invitation, organization, user } from "./db/schema";
 
 const app = new Hono<AppEnv>().basePath("/api");
@@ -30,7 +31,7 @@ app.use("*", async (c, next) => {
   }
   if (c.req.method === "GET" && path.startsWith("/feed/")) return c.json({ comments: [], activity: [] });
   if (c.req.method === "GET" && path === "/health") return c.json({ ok: true, demo: true });
-  if (c.req.method === "GET" && path === "/auth-config") return c.json({ signup: "invite", firstAccount: false, providers: [], email: false, demo: true });
+  if (c.req.method === "GET" && path === "/auth-config") return c.json({ signup: "invite", firstAccount: false, providers: [], email: false, turnstileSiteKey: null, demo: true });
   return c.json({ error: "Demo mode is read-only. Set DATABASE_URL in .dev.vars to a Neon connection string to save changes." }, 403);
 });
 
@@ -56,8 +57,13 @@ app.get("/auth-config", async (c) =>
     providers: [c.env.MICROSOFT_CLIENT_ID && c.env.MICROSOFT_CLIENT_SECRET ? "microsoft" : null, c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET ? "google" : null].filter(Boolean),
     // Without an email provider, emails go to the server log instead (see worker/email.ts).
     email: Boolean(c.env.RESEND_API_KEY),
+    // Human check on the "Sign up" request form (public key).
+    turnstileSiteKey: turnstileSiteKey(c.env),
   }),
 );
+
+// "Sign up": ask for access. Emailed to whoever runs Waystrider.
+app.route("/", access);
 
 /** Enough about an invitation to show "Jo invited you to Acme" before the person signs in. */
 app.get("/invitations/:id", async (c) => {

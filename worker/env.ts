@@ -24,6 +24,11 @@ export interface Env {
   /** Optional "Continue with Google". */
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Cloudflare Turnstile (human check on the "Sign up" request form). The site key is public. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  /** Where "Sign up" access requests are emailed. A secret, so the address stays out of the repo. */
+  SIGNUP_NOTIFY_TO?: string;
 }
 
 /** The signed-in person in the current workspace. */

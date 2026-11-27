@@ -21,7 +21,10 @@
     "SIGNUP_MODE": "invite",
     // Sender for Resend, e.g. "Waystrider <noreply@waystrider.com>".
     // Needs the RESEND_API_KEY secret and waystrider.com verified in Resend.
-    "EMAIL_FROM": "Waystrider <noreply@waystrider.com>"
+    "EMAIL_FROM": "Waystrider <noreply@waystrider.com>",
+    // Cloudflare Turnstile site key (public) for the "Sign up" request form.
+    // Its secret goes in the TURNSTILE_SECRET_KEY secret; requests are emailed to the SIGNUP_NOTIFY_TO secret.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGWRUf74Wka0-iEu"
   }
   // Secrets (never in this file): `npx wrangler secret put <NAME>`
   //   DATABASE_URL, BETTER_AUTH_SECRET, RESEND_API_KEY

@@ -16,7 +16,7 @@ export type Provider = "microsoft" | "google";
 export function useAuthConfig() {
   return useQuery({
     queryKey: ["auth-config"],
-    queryFn: () => api.get<{ signup: "open" | "invite"; firstAccount: boolean; providers: Provider[]; email: boolean; demo?: boolean }>("/auth-config"),
+    queryFn: () => api.get<{ signup: "open" | "invite"; firstAccount: boolean; providers: Provider[]; email: boolean; turnstileSiteKey: string | null; demo?: boolean }>("/auth-config"),
     staleTime: Infinity,
   });
 }
