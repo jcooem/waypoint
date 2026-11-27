@@ -30,7 +30,7 @@ app.use("*", async (c, next) => {
   }
   if (c.req.method === "GET" && path.startsWith("/feed/")) return c.json({ comments: [], activity: [] });
   if (c.req.method === "GET" && path === "/health") return c.json({ ok: true, demo: true });
-  if (c.req.method === "GET" && path === "/auth-config") return c.json({ signup: "invite", providers: [], email: false, demo: true });
+  if (c.req.method === "GET" && path === "/auth-config") return c.json({ signup: "invite", firstAccount: false, providers: [], email: false, demo: true });
   return c.json({ error: "Demo mode is read-only. Set DATABASE_URL in .dev.vars to a Neon connection string to save changes." }, 403);
 });
 
@@ -48,9 +48,11 @@ app.get("/health", (c) => c.json({ ok: true }));
 app.on(["GET", "POST"], "/auth/*", (c) => c.get("auth").handler(c.req.raw));
 
 /** What the sign-in page should offer. */
-app.get("/auth-config", (c) =>
+app.get("/auth-config", async (c) =>
   c.json({
     signup: (c.env.SIGNUP_MODE ?? "invite") === "open" ? "open" : "invite",
+    // A new install has no accounts yet: the first one can always sign up, even when invite-only.
+    firstAccount: (await c.get("db").select({ id: user.id }).from(user).limit(1)).length === 0,
     providers: [c.env.MICROSOFT_CLIENT_ID && c.env.MICROSOFT_CLIENT_SECRET ? "microsoft" : null, c.env.GOOGLE_CLIENT_ID && c.env.GOOGLE_CLIENT_SECRET ? "google" : null].filter(Boolean),
     // Without an email provider, emails go to the server log instead (see worker/email.ts).
     email: Boolean(c.env.RESEND_API_KEY),

@@ -122,7 +122,7 @@ export function LoginPage() {
         <Link to={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`} className="hover:text-ink hover:underline">
           Forgot password?
         </Link>
-        {cfg.data?.signup === "open" && (
+        {(cfg.data?.signup === "open" || cfg.data?.firstAccount) && (
           <Link to={`/signup${params.toString() ? `?${params}` : ""}`} className="hover:text-ink hover:underline">
             Create an account
           </Link>
@@ -180,7 +180,7 @@ export function SignupPage() {
     );
   }
 
-  const inviteOnly = cfg.data?.signup === "invite" && !invited;
+  const inviteOnly = cfg.data?.signup === "invite" && !cfg.data.firstAccount && !invited;
   return (
     <AuthLayout title="Create your account" sub={invited ? "You'll join the workspace you were invited to straight after." : "Then set up a workspace for your organisation and invite your team."}>
       {inviteOnly && <p className="mb-4 rounded-[var(--radius)] border border-rule bg-surface-2 px-3 py-2 text-[13px] text-ink-2">Waypoint is invite-only at the moment. If a colleague invited you, use the link in their email.</p>}

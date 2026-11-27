@@ -15,9 +15,9 @@ describe("sign-in and workspaces", () => {
     expect((await anon.get("/bootstrap")).status).toBe(401);
   });
 
-  it("tells the sign-in page whether email can be sent", async () => {
+  it("tells the sign-in page whether email can be sent, and whether this is the first account", async () => {
     const off = await new Client(app).get("/auth-config");
-    expect(off.json).toMatchObject({ signup: "open", providers: [], email: false });
+    expect(off.json).toMatchObject({ signup: "open", providers: [], email: false, firstAccount: true });
     const on = await new Client(app, { ...baseEnv, RESEND_API_KEY: "re_test" }).get("/auth-config");
     expect(on.json.email).toBe(true);
   });
@@ -41,6 +41,10 @@ describe("sign-in and workspaces", () => {
     expect(boot.json.scorecards.length).toBeGreaterThan(0);
     expect(boot.json.settings.defaultScorecardId).toBe(boot.json.scorecards[0].id);
     expect(boot.json.settings.orgName).toBe("Acme");
+  });
+
+  it("stops offering first-account sign-up once someone has signed up", async () => {
+    expect((await new Client(app).get("/auth-config")).json.firstAccount).toBe(false);
   });
 
   it("signs out", async () => {
