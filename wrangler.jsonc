@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "waypoint-roadmap",
-  // Your personal Cloudflare account (your login also has access to a company account).
-  "account_id": "61db205cb5b8a6501ef2fc7a871d18b8",
+  // The Cloudflare account that hosts the Worker and runs the GitHub builds.
+  "account_id": "d1aa7d860f07ac1db434e60b7b1c2520",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
