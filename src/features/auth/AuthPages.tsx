@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -44,16 +44,24 @@ function Divider({ children }: { children: ReactNode }) {
   );
 }
 
-function SocialButtons({ next }: { next: string }) {
+/** "Continue with Microsoft / Google". `loginHint` pre-selects that account at the provider. */
+function SocialButtons({ next, loginHint, primary }: { next: string; loginHint?: string; primary?: boolean }) {
   const cfg = useAuthConfig();
   const providers = cfg.data?.providers ?? [];
   if (!providers.length) return null;
-  const go = (provider: Provider) => authClient.signIn.social({ provider, callbackURL: next, newUserCallbackURL: next === "/" ? "/new-workspace" : next, errorCallbackURL: "/login" });
+  const go = (provider: Provider) =>
+    authClient.signIn.social({
+      provider,
+      callbackURL: next,
+      newUserCallbackURL: next === "/" ? "/new-workspace" : next,
+      errorCallbackURL: `/login?next=${encodeURIComponent(next)}`,
+      loginHint,
+    });
   return (
     <>
       <div className="space-y-2">
-        {providers.map((p) => (
-          <Button key={p} className="h-9 w-full" onClick={() => go(p)}>
+        {providers.map((p, i) => (
+          <Button key={p} variant={primary && i === 0 ? "primary" : undefined} className="h-9 w-full" onClick={() => go(p)}>
             Continue with {SOCIAL_LABEL[p]}
           </Button>
         ))}
@@ -61,6 +69,26 @@ function SocialButtons({ next }: { next: string }) {
       <Divider>or with email</Divider>
     </>
   );
+}
+
+/** Readable text for the ?error= code a Microsoft or Google sign-in comes back with. */
+function socialError(code: string | null) {
+  switch (code) {
+    case null:
+      return null;
+    case "NOT_INVITED":
+      return "That account hasn't been invited. Open the invitation link you were sent and use the same email address.";
+    case "EMAIL_UNVERIFIED_BY_PROVIDER":
+    case "account_not_linked":
+    case "unable_to_link_account":
+      return "Microsoft didn't confirm that account's email address, so it can't be used here. Sign in with your email and password instead.";
+    case "email_not_found":
+      return "That account didn't share an email address. Sign in with your email instead.";
+    case "access_denied":
+      return "Sign-in was cancelled.";
+    default:
+      return "Sign-in with that provider didn't work. Try again or use your email.";
+  }
 }
 
 /** A real <input>, labelled, with the app's field style. */
@@ -78,7 +106,7 @@ export function LoginPage() {
   const cfg = useAuthConfig();
   const [email, setEmail] = useState(params.get("email") ?? "");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(params.get("error") ? "Sign-in with that provider didn't work. Try again or use your email." : null);
+  const [error, setError] = useState<string | null>(socialError(params.get("error")));
   const [unverified, setUnverified] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -306,14 +334,29 @@ type InvitationInfo = { email: string; role: Role; status: string; workspace: st
 
 export function InvitePage() {
   const { id = "" } = useParams();
+  const [params] = useSearchParams();
   const nav = useNavigate();
   const qc = useQueryClient();
   const session = authClient.useSession();
   const info = useQuery({ queryKey: ["invitation", id], queryFn: () => api.get<InvitationInfo>(`/invitations/${id}`), retry: false });
   const [busy, setBusy] = useState(false);
+  const autoJoined = useRef(false);
+  const hasSocial = (useAuthConfig().data?.providers.length ?? 0) > 0;
   const here = `/invite/${id}`;
+  // Back from "Continue with Microsoft/Google" on this page: join straight away, no extra click.
+  const viaSocial = params.get("via") === "social";
+  const inv0 = info.data;
+  const me0 = session.data?.user;
+  const readyToAutoJoin = viaSocial && !!inv0 && inv0.status === "pending" && !!me0 && me0.email.toLowerCase() === inv0.email.toLowerCase();
+  useEffect(() => {
+    if (readyToAutoJoin && !autoJoined.current) {
+      autoJoined.current = true;
+      void accept();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyToAutoJoin]);
 
-  if (info.isPending || session.isPending) return <AuthLayout title="Opening invitation…">{null}</AuthLayout>;
+  if (info.isPending || session.isPending || (readyToAutoJoin && busy)) return <AuthLayout title={readyToAutoJoin ? "Joining…" : "Opening invitation…"}>{null}</AuthLayout>;
   if (info.isError || !info.data) {
     return (
       <AuthLayout title="Invitation not found" sub={info.error instanceof ApiError ? info.error.message : "This link isn't valid."}>
@@ -362,7 +405,8 @@ export function InvitePage() {
         </Link>
       ) : !me ? (
         <div className="space-y-2">
-          <Button variant="primary" className="h-9 w-full" onClick={() => nav(`/signup?next=${encodeURIComponent(here)}&email=${encodeURIComponent(inv.email)}`)}>
+          <SocialButtons next={`${here}?via=social`} loginHint={inv.email} primary />
+          <Button variant={hasSocial ? undefined : "primary"} className="h-9 w-full" onClick={() => nav(`/signup?next=${encodeURIComponent(here)}&email=${encodeURIComponent(inv.email)}`)}>
             Create your account <ArrowRight size={14} />
           </Button>
           <Button className="h-9 w-full" onClick={() => nav(`/login?next=${encodeURIComponent(here)}&email=${encodeURIComponent(inv.email)}`)}>

@@ -1,6 +1,8 @@
 /** Sign-up, sign-in, workspaces, invitations and roles through the real /api/auth endpoints. */
 import { beforeAll, describe, expect, it } from "vitest";
 import { Client, baseEnv, createApp, createTestDb, outbox } from "./helpers";
+import { checkNewUser } from "../worker/auth";
+import type { Env } from "../worker/env";
 
 let app: ReturnType<typeof createApp>;
 
@@ -171,5 +173,26 @@ describe("invite-only sign-up", () => {
     await first.post("/auth/organization/invite-member", { email: "friend@co.test", role: "editor", organizationId: ws.id });
     const friend = new Client(app2, env);
     expect((await friend.signUp("friend@co.test")).status).toBe(200);
+  });
+
+  it("only lets Microsoft or Google sign people up with an email the provider verified", async () => {
+    const { db } = await createTestDb();
+    const env = { ...baseEnv, SIGNUP_MODE: "invite" } as unknown as Env;
+    const first = new Client(createApp(db), env as never);
+    await first.signUp("lead@org.test");
+    const ws = await first.createWorkspace("Org");
+    await first.post("/auth/organization/invite-member", { email: "colleague@org.test", role: "editor", organizationId: ws.id });
+    const code = (p: Promise<unknown>) => p.then(() => "ok", (e: { body?: { code?: string } }) => e.body?.code ?? String(e));
+
+    // A Microsoft tenant admin can type any address into `email`: unverified means no, even if invited.
+    expect(await code(checkNewUser(db, env, { email: "colleague@org.test", emailVerified: false }, "/callback/:id"))).toBe("EMAIL_UNVERIFIED_BY_PROVIDER");
+    expect(await code(checkNewUser(db, { ...env, SIGNUP_MODE: "open" }, { email: "anyone@else.test", emailVerified: false }, "/callback/:id"))).toBe(
+      "EMAIL_UNVERIFIED_BY_PROVIDER",
+    );
+    // Verified and invited: fine. Verified but not invited: still invitation-only.
+    expect(await code(checkNewUser(db, env, { email: "Colleague@org.test", emailVerified: true }, "/callback/:id"))).toBe("ok");
+    expect(await code(checkNewUser(db, env, { email: "nobody@org.test", emailVerified: true }, "/callback/:id"))).toBe("NOT_INVITED");
+    // Email-and-password sign-up confirms the address by email afterwards, so it isn't verified yet.
+    expect(await code(checkNewUser(db, env, { email: "colleague@org.test", emailVerified: false }, "/sign-up/email"))).toBe("ok");
   });
 });

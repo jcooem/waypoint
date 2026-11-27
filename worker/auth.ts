@@ -27,9 +27,36 @@ export function appUrl(env: Env) {
   return (env.APP_URL || "http://localhost:5173").replace(/\/+$/, "");
 }
 
+/**
+ * Whether a new account may be created. Throws a readable APIError if not.
+ *
+ * - Microsoft or Google sign-up must come with an email the provider has verified. Any Microsoft
+ *   tenant admin can set a user's `email` to anything, so an unverified one proves nothing.
+ * - In invite-only mode, the email needs a pending invitation (except the very first account).
+ */
+export async function checkNewUser(db: DB, env: Env, u: { email: string; emailVerified?: boolean | null }, path?: string) {
+  const social = !!path && (path.startsWith("/callback/") || path === "/sign-in/social");
+  if (social && !u.emailVerified) {
+    throw new APIError("FORBIDDEN", {
+      code: "EMAIL_UNVERIFIED_BY_PROVIDER",
+      message: "That account's email isn't verified by its organisation, so it can't be used to join. Sign up with your email instead.",
+    });
+  }
+  if ((env.SIGNUP_MODE ?? "invite") === "open") return;
+  const email = String(u.email).toLowerCase();
+  const [{ n: users }] = await db.select({ n: count() }).from(user);
+  if (users === 0) return; // the very first account sets the service up
+  const [{ n: invites }] = await db
+    .select({ n: count() })
+    .from(invitation)
+    .where(and(eq(invitation.email, email), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())));
+  if (invites === 0) throw new APIError("FORBIDDEN", { code: "NOT_INVITED", message: "Sign-up is by invitation only. Ask a workspace admin to invite you." });
+}
+
 export function createAuth(env: Env, db: DB) {
   const url = appUrl(env);
-  const inviteOnly = (env.SIGNUP_MODE ?? "invite") !== "open";
+  // e.g. "Microsoft or Google": the work accounts people can join with, for the invitation email.
+  const social = [env.MICROSOFT_CLIENT_ID && env.MICROSOFT_CLIENT_SECRET ? "Microsoft" : "", env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? "Google" : ""].filter(Boolean).join(" or ");
 
   return betterAuth({
     appName: "Waystrider",
@@ -67,23 +94,17 @@ export function createAuth(env: Env, db: DB) {
         : {}),
       ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } } : {}),
     },
-    // Same verified email from another provider = same person (e.g. sign in with Microsoft
-    // after being invited by email, or after the workspace was migrated from Cloudflare Access).
-    account: { accountLinking: { enabled: true, trustedProviders: ["microsoft", "google", "email-password"] } },
+    // Same email from another provider = same person, e.g. signing in with Microsoft after being
+    // invited by email. Microsoft is deliberately NOT trusted outright: it links only when Microsoft
+    // says the email is verified (the verified_primary_email / verified_secondary_email optional
+    // claims on the app registration). Google always verifies the emails it hands out.
+    account: { accountLinking: { enabled: true, trustedProviders: ["google", "email-password"] } },
 
     databaseHooks: {
       user: {
         create: {
-          before: async (u) => {
-            if (!inviteOnly) return;
-            const email = String(u.email).toLowerCase();
-            const [{ n: users }] = await db.select({ n: count() }).from(user);
-            if (users === 0) return; // the very first account sets the service up
-            const [{ n: invites }] = await db
-              .select({ n: count() })
-              .from(invitation)
-              .where(and(eq(invitation.email, email), eq(invitation.status, "pending"), gt(invitation.expiresAt, new Date())));
-            if (invites === 0) throw new APIError("FORBIDDEN", { message: "Sign-up is by invitation only. Ask a workspace admin to invite you." });
+          before: async (u, ctx) => {
+            await checkNewUser(db, env, u, ctx?.path);
           },
         },
       },
@@ -101,7 +122,14 @@ export function createAuth(env: Env, db: DB) {
           const who = inviter.user.name || inviter.user.email;
           await sendEmail(
             env,
-            actionEmail(email, `${who} invited you to ${org.name} on Waystrider`, `${who} invited you to join the ${org.name} workspace on Waystrider as ${role === "admin" ? "an admin" : `a${role === "editor" ? "n" : ""} ${role}`}.`, "Accept invitation", `${url}/invite/${id}`, "The invitation expires in 7 days."),
+            actionEmail(
+              email,
+              `${who} invited you to ${org.name} on Waystrider`,
+              `${who} invited you to join the ${org.name} workspace on Waystrider as ${role === "admin" ? "an admin" : `a${role === "editor" ? "n" : ""} ${role}`}.`,
+              "Accept invitation",
+              `${url}/invite/${id}`,
+              `${social ? `You can join with your ${social} work account for ${email}, or set a password. ` : ""}The invitation expires in 7 days.`,
+            ),
           );
         },
         organizationHooks: {
