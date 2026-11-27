@@ -14,7 +14,7 @@
   "vars": {
     // The public address of the app, e.g. "https://waypoint-roadmap.<you>.workers.dev" or your own domain.
     // Links in emails (confirm address, reset password, invitations) point here.
-    "APP_URL": "",
+    "APP_URL": "https://waypoint-roadmap.jcoo79.workers.dev",
     // "invite": only invited people (plus the very first account) can sign up. "open": anyone can.
     "SIGNUP_MODE": "invite",
     // Sender for Resend, e.g. "Waypoint <noreply@yourdomain.com>".
