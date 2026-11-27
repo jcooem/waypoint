@@ -1,0 +1,36 @@
+# Optional: a fully local database for offline development.
+# Neon (free tier) is the recommended path; use this if you'd rather not depend on the network.
+#
+#   docker compose up -d
+#   DATABASE_URL="postgres://postgres:postgres@db.localtest.me:5432/roadmap"   (in .dev.vars)
+#
+# The proxy speaks the same HTTP protocol as Neon, so the app code is identical.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: roadmap
+    ports:
+      - "5432:5432"
+    volumes:
+      - roadmap-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  neon-proxy:
+    image: ghcr.io/timowilhelm/local-neon-http-proxy:main
+    environment:
+      PG_CONNECTION_STRING: postgres://postgres:postgres@postgres:5432/roadmap
+    ports:
+      - "4444:4444"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  roadmap-pg:

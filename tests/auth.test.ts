@@ -1,0 +1,161 @@
+/** Sign-up, sign-in, workspaces, invitations and roles through the real /api/auth endpoints. */
+import { beforeAll, describe, expect, it } from "vitest";
+import { Client, baseEnv, createApp, createTestDb, outbox } from "./helpers";
+
+let app: ReturnType<typeof createApp>;
+
+beforeAll(async () => {
+  const { db } = await createTestDb();
+  app = createApp(db);
+}, 60_000);
+
+describe("sign-in and workspaces", () => {
+  it("rejects the API when not signed in", async () => {
+    const anon = new Client(app);
+    expect((await anon.get("/bootstrap")).status).toBe(401);
+  });
+
+  it("tells the sign-in page whether email can be sent", async () => {
+    const off = await new Client(app).get("/auth-config");
+    expect(off.json).toMatchObject({ signup: "open", providers: [], email: false });
+    const on = await new Client(app, { ...baseEnv, RESEND_API_KEY: "re_test" }).get("/auth-config");
+    expect(on.json.email).toBe(true);
+  });
+
+  it("signs up, asks for a workspace, then loads it", async () => {
+    const jo = new Client(app);
+    const up = await jo.signUp("jo@acme.test", "Jo Acme");
+    expect(up.status).toBe(200);
+    const none = await jo.get("/bootstrap");
+    expect(none.status).toBe(409);
+    expect(none.json.code).toBe("no_workspace");
+
+    const ws = await jo.createWorkspace("Acme");
+    const boot = await jo.get("/bootstrap");
+    expect(boot.status).toBe(200);
+    expect(boot.json.workspace).toMatchObject({ id: ws.id, name: "Acme" });
+    expect(boot.json.me).toMatchObject({ email: "jo@acme.test", role: "owner" });
+    expect(boot.json.workspaces).toHaveLength(1);
+    // A new workspace starts empty, with default settings and scorecards.
+    expect(boot.json.initiatives).toHaveLength(0);
+    expect(boot.json.scorecards.length).toBeGreaterThan(0);
+    expect(boot.json.settings.defaultScorecardId).toBe(boot.json.scorecards[0].id);
+    expect(boot.json.settings.orgName).toBe("Acme");
+  });
+
+  it("signs out", async () => {
+    const c = new Client(app);
+    await c.signUp("out@acme.test");
+    await c.createWorkspace("Out");
+    expect((await c.get("/bootstrap")).status).toBe(200);
+    await c.post("/auth/sign-out");
+    expect((await c.get("/bootstrap")).status).toBe(401);
+    expect((await c.signIn("out@acme.test")).status).toBe(200);
+    expect((await c.get("/bootstrap")).status).toBe(200);
+  });
+
+  it("requires email verification when it is on", async () => {
+    const c = new Client(app, { ...baseEnv, REQUIRE_EMAIL_VERIFICATION: "true" });
+    outbox.length = 0;
+    await c.signUp("verify@acme.test");
+    expect((await c.get("/bootstrap")).status).toBe(401);
+    const mail = outbox.find((m) => m.to === "verify@acme.test");
+    expect(mail?.subject).toMatch(/Confirm your email/);
+    const link = new URL(mail!.text.match(/https?:\/\/\S+/)![0]);
+    const res = await c.call("GET", link.pathname.replace(/^\/api/, "") + link.search);
+    expect([200, 302]).toContain(res.status);
+    await c.createWorkspace("Verified");
+    expect((await c.get("/bootstrap")).status).toBe(200);
+  });
+});
+
+describe("invitations and roles", () => {
+  let owner: Client;
+  let ws: { id: string };
+
+  beforeAll(async () => {
+    owner = new Client(app);
+    await owner.signUp("owner@team.test", "Olivia Owner");
+    ws = await owner.createWorkspace("Team");
+  });
+
+  async function invite(email: string, role: string) {
+    outbox.length = 0;
+    const r = await owner.post("/auth/organization/invite-member", { email, role, organizationId: ws.id });
+    expect(r.status).toBe(200);
+    const mail = outbox.find((m) => m.to === email)!;
+    expect(mail.subject).toMatch(/invited you to Team/);
+    return mail.text.match(/\/invite\/([\w-]+)/)![1];
+  }
+
+  it("invites a viewer who can read but not write", async () => {
+    const id = await invite("val@team.test", "viewer");
+    const info = await new Client(app).get(`/invitations/${id}`);
+    expect(info.json).toMatchObject({ workspace: "Team", email: "val@team.test", role: "viewer", status: "pending", inviter: "Olivia Owner" });
+
+    const val = new Client(app);
+    await val.signUp("val@team.test", "Val");
+    expect((await val.post("/auth/organization/accept-invitation", { invitationId: id })).status).toBe(200);
+    const boot = await val.get("/bootstrap");
+    expect(boot.json.me.role).toBe("viewer");
+    expect(boot.json.workspace.id).toBe(ws.id);
+    expect((await val.post("/goals", { title: "Nope" })).status).toBe(403);
+    // Pending invitations are only shown to owners and admins.
+    expect(boot.json.invitations).toEqual([]);
+  });
+
+  it("lets editors plan but not change settings, import or invite", async () => {
+    const id = await invite("ed@team.test", "editor");
+    const ed = new Client(app);
+    await ed.signUp("ed@team.test", "Ed");
+    await ed.post("/auth/organization/accept-invitation", { invitationId: id });
+    expect((await ed.post("/goals", { title: "Editor goal" })).status).toBe(201);
+    const boot = await ed.get("/bootstrap");
+    expect((await ed.call("PUT", "/admin/settings", boot.json.settings)).status).toBe(403);
+    expect((await ed.post("/admin/import", { version: 1 })).status).toBe(403);
+    expect((await ed.post("/auth/organization/invite-member", { email: "x@team.test", role: "editor", organizationId: ws.id })).status).not.toBe(200);
+  });
+
+  it("owners change roles; the last owner can't leave or be demoted", async () => {
+    const boot = await owner.get("/bootstrap");
+    const val = boot.json.users.find((u: any) => u.email === "val@team.test");
+    expect((await owner.post("/auth/organization/update-member-role", { memberId: val.memberId, role: "editor", organizationId: ws.id })).status).toBe(200);
+    expect((await owner.get("/bootstrap")).json.users.find((u: any) => u.email === "val@team.test").role).toBe("editor");
+
+    expect((await owner.post("/auth/organization/leave", { organizationId: ws.id })).status).not.toBe(200);
+    const me = boot.json.users.find((u: any) => u.email === "owner@team.test");
+    expect((await owner.post("/auth/organization/update-member-role", { memberId: me.memberId, role: "admin", organizationId: ws.id })).status).not.toBe(200);
+  });
+
+  it("switches between workspaces", async () => {
+    const other = await owner.createWorkspace("Second");
+    await owner.use(other.id);
+    let boot = await owner.get("/bootstrap");
+    expect(boot.json.workspace.name).toBe("Second");
+    expect(boot.json.workspaces.map((w: any) => w.name).sort()).toEqual(["Second", "Team"]);
+    await owner.use(ws.id);
+    boot = await owner.get("/bootstrap");
+    expect(boot.json.workspace.name).toBe("Team");
+  });
+});
+
+describe("invite-only sign-up", () => {
+  it("blocks uninvited sign-up but allows invited people", async () => {
+    const { db } = await createTestDb();
+    const app2 = createApp(db);
+    const env = { ...baseEnv, SIGNUP_MODE: "invite" };
+    const first = new Client(app2, env);
+    expect((await first.signUp("founder@co.test")).status).toBe(200); // the very first account is allowed
+    const ws = await first.createWorkspace("Co");
+
+    const stranger = new Client(app2, env);
+    const r = await stranger.signUp("stranger@co.test");
+    expect(r.status).toBe(403);
+    expect(JSON.stringify(r.json)).toMatch(/invitation only/);
+
+    outbox.length = 0;
+    await first.post("/auth/organization/invite-member", { email: "friend@co.test", role: "editor", organizationId: ws.id });
+    const friend = new Client(app2, env);
+    expect((await friend.signUp("friend@co.test")).status).toBe(200);
+  });
+});

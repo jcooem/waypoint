@@ -1,0 +1,38 @@
+# Copy to .dev.vars (git-ignored). Read by `npm run dev`, `npm run db:migrate` and `npm run db:seed`.
+
+# Option A: look around first. Read-only sample data held in memory, no database needed.
+# DATABASE_URL="demo"
+
+# Option B: the real thing. Your Neon "dev" branch connection string
+# (Neon console -> your project -> Connect -> branch "dev" -> copy the connection string).
+DATABASE_URL="postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require"
+
+# Option C: local Postgres in Docker (`npm run db:local`, see README).
+# DATABASE_URL="postgres://postgres:postgres@db.localtest.me:5432/roadmap"
+
+# ── Sign-in (all optional locally) ──
+# Address the app runs at. Links in emails point here.
+APP_URL="http://localhost:5173"
+
+# Signs session cookies. Optional on localhost (a fixed dev value is used); required in production
+# (`npx wrangler secret put BETTER_AUTH_SECRET`). Make one with:  node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"
+# BETTER_AUTH_SECRET=""
+
+# "invite" (default): only people invited to a workspace can create an account (plus the very first account).
+# "open": anyone can sign up and create their own workspace.
+# SIGNUP_MODE="invite"
+
+# Without an email provider, emails (confirm address, reset password, invitations) are printed in the
+# terminal running `npm run dev`; click the link there. Set "false" to skip email confirmation locally.
+# REQUIRE_EMAIL_VERIFICATION="false"
+
+# Send real email through Resend (resend.com, free tier).
+# RESEND_API_KEY=""
+# EMAIL_FROM="Waypoint <noreply@yourdomain.com>"
+
+# Optional "Continue with Microsoft" / "Continue with Google" (see README for creating the apps).
+# MICROSOFT_CLIENT_ID=""
+# MICROSOFT_CLIENT_SECRET=""
+# MICROSOFT_TENANT_ID="common"
+# GOOGLE_CLIENT_ID=""
+# GOOGLE_CLIENT_SECRET=""

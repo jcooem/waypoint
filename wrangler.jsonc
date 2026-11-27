@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "waypoint-roadmap",
+  // Your personal Cloudflare account (your login also has access to a company account).
+  "account_id": "61db205cb5b8a6501ef2fc7a871d18b8",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true },
+  "vars": {
+    // The public address of the app, e.g. "https://waypoint-roadmap.<you>.workers.dev" or your own domain.
+    // Links in emails (confirm address, reset password, invitations) point here.
+    "APP_URL": "",
+    // "invite": only invited people (plus the very first account) can sign up. "open": anyone can.
+    "SIGNUP_MODE": "invite",
+    // Sender for Resend, e.g. "Waypoint <noreply@yourdomain.com>".
+    "EMAIL_FROM": "",
+    // No email provider yet, so new accounts can't receive a confirmation link: don't ask for one.
+    // Sign-up is still invite-only. Remove this line once RESEND_API_KEY is set.
+    "REQUIRE_EMAIL_VERIFICATION": "false"
+  }
+  // Secrets (never in this file): `npx wrangler secret put <NAME>`
+  //   DATABASE_URL, BETTER_AUTH_SECRET, RESEND_API_KEY
+  //   optional: MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+}

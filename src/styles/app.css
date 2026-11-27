@@ -1,0 +1,368 @@
+@import "tailwindcss";
+
+/* ───────────────────────── Tokens ─────────────────────────
+   Light: warm paper and ink. Dark: graphite. One accent (signal vermilion).
+   Status colours are deliberately muted so red means something. */
+:root {
+  color-scheme: light;
+  --bg: #f5f3ee;
+  --surface: #fbfaf7;
+  --surface-2: #efece5;
+  --surface-3: #e6e2d9;
+  --ink: #16161a;
+  --ink-2: #4a4a52;
+  --ink-3: #85848a;
+  --rule: #ddd8ce;
+  --rule-strong: #c4bdaf;
+  --accent: #e5482d;
+  --accent-soft: #f7dcd4;
+  --accent-ink: #ffffff;
+  --good: #4f7a4a;
+  --good-soft: #dfe8d8;
+  --warn: #b7831a;
+  --warn-soft: #f2e5c4;
+  --bad: #b23a2e;
+  --bad-soft: #f1d6cf;
+  --focus: #16161a;
+  --bar: #2b2b31;
+  --note-paper: #fffdf6;
+  --note-amber: #f8e7b0;
+  --note-rose: #f5d2c8;
+  --note-sage: #d9e6cf;
+  --note-sky: #d3e1ea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121214;
+    --surface: #18181b;
+    --surface-2: #202024;
+    --surface-3: #2a2a2f;
+    --ink: #ecebe6;
+    --ink-2: #b4b2ac;
+    --ink-3: #7d7c79;
+    --rule: #2b2b30;
+    --rule-strong: #3d3d44;
+    --accent: #f0603f;
+    --accent-soft: #3b211b;
+    --accent-ink: #160b08;
+    --good: #84ad7c;
+    --good-soft: #1f2a1d;
+    --warn: #d9a845;
+    --warn-soft: #2e2617;
+    --bad: #e2705f;
+    --bad-soft: #36201c;
+    --focus: #ecebe6;
+    --bar: #d8d6cf;
+    --note-paper: #2a2a2c;
+    --note-amber: #3a3220;
+    --note-rose: #3b2624;
+    --note-sage: #263022;
+    --note-sky: #1f2b33;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121214;
+  --surface: #18181b;
+  --surface-2: #202024;
+  --surface-3: #2a2a2f;
+  --ink: #ecebe6;
+  --ink-2: #b4b2ac;
+  --ink-3: #7d7c79;
+  --rule: #2b2b30;
+  --rule-strong: #3d3d44;
+  --accent: #f0603f;
+  --accent-soft: #3b211b;
+  --accent-ink: #160b08;
+  --good: #84ad7c;
+  --good-soft: #1f2a1d;
+  --warn: #d9a845;
+  --warn-soft: #2e2617;
+  --bad: #e2705f;
+  --bad-soft: #36201c;
+  --focus: #ecebe6;
+  --bar: #d8d6cf;
+  --note-paper: #2a2a2c;
+  --note-amber: #3a3220;
+  --note-rose: #3b2624;
+  --note-sage: #263022;
+  --note-sky: #1f2b33;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bar: var(--bar);
+
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-md: 5px;
+}
+
+/* ───────────────────────── Base ───────────────────────── */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  /* The app shell scrolls its own panes; the document itself never should. */
+  @media screen {
+    html,
+    body {
+      overflow: hidden;
+    }
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 1.5px solid var(--focus);
+    outline-offset: 1px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+  }
+  hr {
+    border-color: var(--rule);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule-strong) transparent;
+  }
+}
+
+@layer components {
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .eyebrow {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .display {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
+  }
+  .rule-b {
+    border-bottom: 1px solid var(--rule);
+  }
+  .rule-t {
+    border-top: 1px solid var(--rule);
+  }
+  .field {
+    height: 30px;
+    width: 100%;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 0 8px;
+    transition: border-color 0.12s;
+  }
+  .field:hover {
+    border-color: var(--ink-3);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  textarea.field {
+    height: auto;
+    padding: 6px 8px;
+    resize: vertical;
+    min-height: 64px;
+  }
+  select.field {
+    appearance: none;
+    padding-right: 24px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%), linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+    background-position: calc(100% - 12px) 50%, calc(100% - 8px) 50%;
+    background-size: 4px 4px;
+    background-repeat: no-repeat;
+  }
+  .field-bare {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    padding: 0 6px;
+    height: 26px;
+    width: 100%;
+  }
+  /* Compact inline number cells (e.g. Gantt % done): no spinner arrows eating the width. */
+  .field-bare[type="number"] {
+    -moz-appearance: textfield;
+  }
+  .field-bare[type="number"]::-webkit-inner-spin-button,
+  .field-bare[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .field-bare:hover {
+    border-color: var(--rule);
+  }
+  .field-bare:focus {
+    outline: none;
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .tbl th {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    text-align: left;
+    padding: 0 10px;
+    height: 30px;
+    border-bottom: 1px solid var(--rule-strong);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 1;
+  }
+  .tbl td {
+    padding: 0 10px;
+    height: 36px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: middle;
+  }
+  .tbl tbody tr:hover td {
+    background: var(--surface-2);
+  }
+}
+
+/* Note colours for the brainstorm canvas */
+.note-paper { background: var(--note-paper); }
+.note-amber { background: var(--note-amber); }
+.note-rose { background: var(--note-rose); }
+.note-sage { background: var(--note-sage); }
+.note-sky { background: var(--note-sky); }
+
+/* Gantt stripes for weekends / baseline */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in oklab, var(--ink) 8%, transparent) 4px 5px);
+}
+
+@keyframes drawer-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+.anim-drawer { animation: drawer-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.anim-fade { animation: fade-in 0.15s ease-out; }
+.anim-pop { animation: pop-in 0.14s ease-out; }
+
+/* Board update slide: always the light palette on white, whatever the app theme, so a copied or
+   printed slide looks the same everywhere. */
+.slide {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #fbfaf7;
+  --surface-2: #f3f1ec;
+  --surface-3: #e9e5dd;
+  --ink: #16161a;
+  --ink-2: #4a4a52;
+  --ink-3: #85848a;
+  --rule: #e4e0d7;
+  --rule-strong: #c4bdaf;
+  --accent: #e5482d;
+  --good: #4f7a4a;
+  --good-soft: #e9f0e4;
+  --warn: #b7831a;
+  --warn-soft: #f2e5c4;
+  --bad: #b23a2e;
+  --bad-soft: #f1d6cf;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-drawer, .anim-fade, .anim-pop { animation: none; }
+}
+
+/* ───────────────────────── Print (board pack) ───────────────────────── */
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f2ee;
+  }
+  body { font-size: 11px; }
+  .no-print { display: none !important; }
+  .print-full { width: 100% !important; max-width: none !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; height: auto !important; }
+  .break-avoid { break-inside: avoid; }
+  main { overflow: visible !important; }
+
+  /* Board update slides print one per page at PowerPoint's 16:9 size (13.333 × 7.5 in = 1280 × 720 CSS px). */
+  @page slide { size: 13.333in 7.5in; margin: 0; }
+  html.print-slides body { page: slide; }
+  .slide-page + .slide-page { break-before: page; }
+  .slide-frame { width: auto !important; }
+  .slide-box { width: auto !important; height: auto !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  /* 0.7995 rather than 0.8 so rounding can never spill a sliver onto a blank extra page. */
+  .slide-scale { transform: none !important; zoom: 0.7995; }
+  .slide { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+.prod.vars
+*.local
+.DS_Store
+.rehearsal.vars
