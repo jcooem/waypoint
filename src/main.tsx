@@ -35,6 +35,7 @@ const ForgotPasswordPage = lazy(() => Auth().then((m) => ({ default: m.ForgotPas
 const ResetPasswordPage = lazy(() => Auth().then((m) => ({ default: m.ResetPasswordPage })));
 const InvitePage = lazy(() => Auth().then((m) => ({ default: m.InvitePage })));
 const NewWorkspacePage = lazy(() => Auth().then((m) => ({ default: m.NewWorkspacePage })));
+const LandingPage = lazy(() => import("./features/landing/LandingPage").then((m) => ({ default: m.LandingPage })));
 const SettingsPage = lazy(() => import("./features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 const qc = new QueryClient({
@@ -42,7 +43,8 @@ const qc = new QueryClient({
 });
 
 const router = createBrowserRouter([
-  // Public pages (no workspace needed).
+  // Public pages (no workspace needed). Signed-out visitors to "/" also get the landing page (see Shell).
+  { path: "welcome", element: <LandingPage /> },
   { path: "login", element: <LoginPage /> },
   { path: "signup", element: <SignupPage /> },
   { path: "forgot-password", element: <ForgotPasswordPage /> },

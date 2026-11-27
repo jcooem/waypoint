@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Check, ChevronsUpDown, Menu as MenuIcon, Moon, PanelLeftClose, Plus, Sun, Search, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,6 +12,8 @@ import { Mark } from "./Mark";
 import { CommandPalette } from "./CommandPalette";
 import { InitiativeDrawer } from "@/features/initiatives/InitiativeDrawer";
 import { Avatar, Button, Kbd, Menu, Tip, cx } from "./ui";
+
+const LandingPage = lazy(() => import("@/features/landing/LandingPage").then((m) => ({ default: m.LandingPage })));
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() => typeof window !== "undefined" && window.matchMedia?.(query).matches);
@@ -93,6 +95,13 @@ export function Shell() {
       </div>
     );
   }
+  // Signed out on the front door: show the landing page rather than bouncing to the sign-in form.
+  if (q.error instanceof ApiError && q.error.status === 401 && loc.pathname === "/")
+    return (
+      <Suspense fallback={null}>
+        <LandingPage />
+      </Suspense>
+    );
   if (q.error instanceof ApiError && q.error.status === 401) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (q.error instanceof ApiError && q.error.status === 409) return <Navigate to="/new-workspace" replace />;
   if (q.isError || !q.data) return <SetupHelp error={q.error instanceof Error ? q.error.message : "Unknown error"} onRetry={() => q.refetch()} />;
