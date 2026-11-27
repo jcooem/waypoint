@@ -71,6 +71,16 @@ describe("sign-in and workspaces", () => {
     await c.createWorkspace("Verified");
     expect((await c.get("/bootstrap")).status).toBe(200);
   });
+
+  it("emails a confirmation link to an account made while confirmation was off, when it next signs in", async () => {
+    await new Client(app).signUp("early@acme.test"); // confirmation off: no link needed
+    const later = new Client(app, { ...baseEnv, REQUIRE_EMAIL_VERIFICATION: "true" });
+    outbox.length = 0;
+    const res = await later.signIn("early@acme.test");
+    expect(res.status).toBe(403);
+    expect(res.json.code).toBe("EMAIL_NOT_VERIFIED");
+    expect(outbox.find((m) => m.to === "early@acme.test")?.subject).toMatch(/Confirm your email/);
+  });
 });
 
 describe("invitations and roles", () => {

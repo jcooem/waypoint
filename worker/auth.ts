@@ -53,6 +53,8 @@ export function createAuth(env: Env, db: DB) {
     },
     emailVerification: {
       sendOnSignUp: true,
+      // Someone who signed up while confirmation was off gets the link when they next sign in.
+      sendOnSignIn: true,
       autoSignInAfterVerification: true,
       sendVerificationEmail: async ({ user: u, url: link }) => {
         await sendEmail(env, actionEmail(u.email, "Confirm your email for Waystrider", `Welcome to Waystrider${u.name ? `, ${u.name}` : ""}. Confirm your email address to finish signing up.`, "Confirm email", link));

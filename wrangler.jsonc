@@ -20,10 +20,8 @@
     // "invite": only invited people (plus the very first account) can sign up. "open": anyone can.
     "SIGNUP_MODE": "invite",
     // Sender for Resend, e.g. "Waystrider <noreply@waystrider.com>".
-    "EMAIL_FROM": "",
-    // No email provider yet, so new accounts can't receive a confirmation link: don't ask for one.
-    // Sign-up is still invite-only. Remove this line once RESEND_API_KEY is set.
-    "REQUIRE_EMAIL_VERIFICATION": "false"
+    // Needs the RESEND_API_KEY secret and waystrider.com verified in Resend.
+    "EMAIL_FROM": "Waystrider <noreply@waystrider.com>"
   }
   // Secrets (never in this file): `npx wrangler secret put <NAME>`
   //   DATABASE_URL, BETTER_AUTH_SECRET, RESEND_API_KEY
