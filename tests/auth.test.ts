@@ -155,6 +155,43 @@ describe("invitations and roles", () => {
   });
 });
 
+describe("deleting a workspace", () => {
+  it("only owners can, and it removes that workspace's data and memberships but nothing else", async () => {
+    const { db, pglite } = await createTestDb();
+    const app3 = createApp(db);
+    const owner = new Client(app3);
+    await owner.signUp("boss@del.test");
+    const doomed = await owner.createWorkspace("Doomed");
+    await owner.post("/admin/sample", { today: "2026-11-30" });
+    const kept = await owner.createWorkspace("Kept");
+    await owner.use(kept.id);
+    await owner.post("/admin/sample", { today: "2026-11-30" });
+    const count = async (table: string, ws: string) => Number((await pglite.query<{ n: number }>(`select count(*)::int n from ${table} where workspace_id = $1`, [ws])).rows[0].n);
+    expect(await count("initiatives", doomed.id)).toBeGreaterThan(0);
+    const keptBefore = await count("initiatives", kept.id);
+
+    // An admin of the doomed workspace (and nowhere else) can't delete it.
+    outbox.length = 0;
+    await owner.post("/auth/organization/invite-member", { email: "admin@del.test", role: "admin", organizationId: doomed.id });
+    const invitationId = outbox.find((m) => m.to === "admin@del.test")!.text.match(/\/invite\/([\w-]+)/)![1];
+    const admin = new Client(app3);
+    await admin.signUp("admin@del.test");
+    await admin.post("/auth/organization/accept-invitation", { invitationId });
+    expect((await admin.post("/auth/organization/delete", { organizationId: doomed.id })).status).toBe(403);
+    expect(await count("initiatives", doomed.id)).toBeGreaterThan(0);
+
+    // The owner can: data, settings and memberships go with it; the other workspace is untouched.
+    expect((await owner.post("/auth/organization/delete", { organizationId: doomed.id })).status).toBe(200);
+    for (const t of ["initiatives", "goals", "work_items", "workspace_settings"]) expect(await count(t, doomed.id)).toBe(0);
+    expect(Number((await pglite.query<{ n: number }>(`select count(*)::int n from member where organization_id = $1`, [doomed.id])).rows[0].n)).toBe(0);
+    expect(await count("initiatives", kept.id)).toBe(keptBefore);
+
+    // The admin has no workspace left; the owner still has "Kept".
+    expect((await admin.get("/bootstrap")).status).toBe(409);
+    expect((await owner.get("/bootstrap")).json.workspace.name).toBe("Kept");
+  });
+});
+
 describe("invite-only sign-up", () => {
   it("blocks uninvited sign-up but allows invited people", async () => {
     const { db } = await createTestDb();

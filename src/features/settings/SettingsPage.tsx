@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { ArrowDown, ArrowUp, Download, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ import { fmtDate, todayISO } from "@shared/dates";
 import { useDS, useMutations, usePhases, canEdit, isManager, DS_KEY } from "@/lib/data";
 import { People } from "./People";
 import { api } from "@/lib/api";
+import { authClient, must } from "@/lib/auth";
 import { downloadFile } from "@/lib/format";
 import { Button, CommitInput, Field, PageHeader, Section, Select, Toggle, confirmDelete } from "@/components/ui";
 
@@ -411,6 +412,52 @@ function Baselines() {
   );
 }
 
+/** Owners only: delete the whole workspace, its data and its memberships. Type its name to confirm. */
+function DeleteWorkspace({ onBackup }: { onBackup: () => Promise<void> }) {
+  const ds = useDS();
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const name = ds.workspace.name;
+  const members = ds.users.length;
+  const matches = typed.trim() === name.trim();
+
+  const remove = async () => {
+    if (!window.confirm(`Delete ${name} and everything in it for all ${members} ${members === 1 ? "member" : "members"}? This can't be undone.`)) return;
+    setBusy(true);
+    try {
+      await must(authClient.organization.delete({ organizationId: ds.workspace.id }));
+      qc.removeQueries({ queryKey: DS_KEY });
+      toast.success(`Deleted ${name}`);
+      // Lands in another workspace you belong to, or on "Create a workspace" if there's none.
+      nav("/", { replace: true });
+    } catch (e) {
+      toast.error((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-6 border border-bad/40 p-4">
+      <div className="text-[14px] font-medium text-bad">Delete workspace</div>
+      <p className="mb-3 mt-0.5 text-[13px] text-ink-2">
+        Permanently deletes <b>{name}</b>: every goal, initiative, schedule, idea, comment and setting, and removes all {members} {members === 1 ? "member" : "members"}. This can’t be undone.{" "}
+        <button type="button" className="underline" onClick={() => void onBackup()}>
+          Download a backup first
+        </button>
+        . Type the workspace name to enable.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input className="field w-[240px]" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={name} aria-label="Type the workspace name to confirm" />
+        <Button variant="danger" disabled={busy || !matches} onClick={remove}>
+          <Trash2 size={14} /> {busy ? "Deleting…" : "Delete workspace"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function DataSection() {
   const ds = useDS();
   const qc = useQueryClient();
@@ -491,6 +538,8 @@ function DataSection() {
         </div>
         {!isAdmin && <p className="mt-2 text-[12px] text-ink-3">Admins only.</p>}
       </div>
+
+      {ds.me.role === "owner" && !ds.demo && <DeleteWorkspace onBackup={exportJson} />}
 
       <p className="mt-6 text-[12px] text-ink-3">
         Signed in as {ds.me.email} ({ds.me.role}).
