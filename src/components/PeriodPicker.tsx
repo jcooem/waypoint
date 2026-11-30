@@ -61,10 +61,19 @@ export function PeriodPicker({ value, onChange }: { value: Period; onChange: (p:
       </div>
       <div className="mt-3 border-t border-rule pt-3">
         <div className="eyebrow mb-1.5">Custom range</div>
-        <div className="flex items-center gap-2">
-          <input type="date" className="field h-7 text-[12px]" value={start} onChange={(e) => setStart(e.target.value)} />
-          <span className="text-ink-3">→</span>
-          <input type="date" className="field h-7 text-[12px]" value={end} onChange={(e) => setEnd(e.target.value)} />
+        {/* Two date fields don't fit beside a button in 340px, so the button gets its own row. */}
+        <div className="grid grid-cols-2 gap-2">
+          <label className="grid gap-1 text-[11.5px] text-ink-3">
+            From
+            <input type="date" className="field h-7 min-w-0 text-[12px] text-ink" value={start} onChange={(e) => setStart(e.target.value)} />
+          </label>
+          <label className="grid gap-1 text-[11.5px] text-ink-3">
+            To
+            <input type="date" className="field h-7 min-w-0 text-[12px] text-ink" value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
+          </label>
+        </div>
+        <div className="mt-2.5 flex items-center justify-end gap-3">
+          {start && end && end < start && <span className="text-[11.5px] text-bad">End is before start</span>}
           <Button
             size="sm"
             variant="primary"
