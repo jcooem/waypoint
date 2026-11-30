@@ -307,10 +307,14 @@ function Stat({ label, value, color }: { label: string; value: number; color?: s
 function GoalBlock({ g, block, showBudget, first }: { g: BoardUpdateGoal; block: Block; showBudget: boolean; first: boolean }) {
   const lines = g.lines.slice(block.from, block.to);
   return (
-    <section style={{ marginTop: first ? 0 : ROW }}>
+    <section className="relative isolate" style={{ marginTop: first ? 0 : ROW }}>
+      {/* A soft card behind each goal so neighbouring goals don't run together. It's drawn outside the
+          section's box, so it doesn't change the row heights the slide packing is based on. */}
+      <div aria-hidden className="pointer-events-none absolute -z-10 rounded-[10px] bg-surface-2" style={{ inset: "-10px -14px -6px" }} />
       <div className="flex flex-col justify-between border-b border-rule-strong pb-2" style={{ height: HEADER_UNITS * ROW }}>
         <h2 className="flex items-start gap-2 text-[19px] font-semibold leading-[1.25]">
-          <span className="mt-[6px]">
+          {/* As tall as one line of the title, so the square sits on its middle. */}
+          <span className="flex h-[1.25em] shrink-0 items-center">
             <HealthMark health={g.health} size={11} />
           </span>
           <span className={cx("line-clamp-2", !g.goal && "italic text-ink-2")}>
